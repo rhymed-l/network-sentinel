@@ -1,0 +1,69 @@
+{
+  "name": "network-sentinel",
+  "version": "1.0.0",
+  "description": "网络哨兵 - 网络监控桌面应用",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "chcp 65001 && electron-vite dev",
+    "build": "electron-vite build && electron-builder",
+    "preview": "electron-vite preview"
+  },
+  "keywords": [
+    "network",
+    "monitoring",
+    "electron",
+    "ping",
+    "sentinel"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "antd": "^5.12.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@types/uuid": "^9.0.7",
+    "@vitejs/plugin-react": "^4.2.1",
+    "concurrently": "^8.2.2",
+    "electron": "^40.1.0",
+    "electron-builder": "^24.9.1",
+    "electron-vite": "^3.1.0",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.8",
+    "vite-plugin-electron": "^0.28.0",
+    "wait-on": "^7.2.0"
+  },
+  "build": {
+    "appId": "com.network-sentinel.app",
+    "productName": "Network Sentinel",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**/*"
+    ],
+    "asarUnpack": [
+      "out/main/node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    }
+  }
+}

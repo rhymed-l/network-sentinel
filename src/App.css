@@ -1,0 +1,38 @@
+.app-layout {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  background-color: #fff;
+  padding: 0 16px;
+  border-bottom: 1px solid #f0f0f0;
+  height: 60px;
+  line-height: 60px;
+  display: flex;
+  align-items: center;
+}
+
+.app-content {
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+  background-color: #f5f5f5;
+}
+
+.content-wrapper {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 16px;
+}
+
+.app-footer {
+  background-color: #fff;
+  padding: 8px 16px;
+  border-top: 1px solid #f0f0f0;
+  height: 40px;
+}

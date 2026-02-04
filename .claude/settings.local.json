@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir:*)",
+      "Bash(npm install)",
+      "Bash(tree:*)",
+      "Bash(npm run electron:dev:*)",
+      "Bash(timeout 15 tail:*)",
+      "Bash(timeout 20 tail:*)",
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(powershell \"Get-Process | Where-Object {$_ProcessName -like ''*electron*''} | Select-Object -First 5\")",
+      "Bash(npx electron test-electron.js)",
+      "Bash(npm ls:*)",
+      "Bash(npx electron .)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run dev:*)",
+      "Bash(del index.js index.js.map index.d.ts)",
+      "Bash(npx electron:*)",
+      "Bash(npx electron-rebuild)",
+      "Bash(node_modules/electron/dist/electron.exe test-electron.js)",
+      "Bash(node test-electron.js:*)",
+      "Bash(npx electron@latest simple-main.js)",
+      "Bash(ls:*)",
+      "Bash(cmd //c start.bat)",
+      "Bash(netstat:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}

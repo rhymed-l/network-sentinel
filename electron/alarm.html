@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>告警通知</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+        'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+      color: white;
+      overflow: hidden;
+      user-select: none;
+      -webkit-app-region: drag;
+      animation: shake 0.5s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+      20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .container {
+      padding: 20px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .icon {
+      font-size: 32px;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .close-btn {
+      -webkit-app-region: no-drag;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .target-item {
+      background: rgba(255, 255, 255, 0.1);
+      border-left: 4px solid white;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 4px;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .target-name {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .target-address {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .footer {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 14px;
+      opacity: 0.8;
+    }
+
+    .count-badge {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    /* 滚动条样式 */
+    .content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .content::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+
+    .content::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 4px;
+    }
+
+    .content::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title">
+        <span class="icon">⚠️</span>
+        <span>网络告警通知</span>
+        <span class="count-badge" id="count">0 个目标离线</span>
+      </div>
+      <button class="close-btn" onclick="closeWindow()">×</button>
+    </div>
+
+    <div class="content" id="content">
+      <!-- 离线目标列表将动态插入这里 -->
+    </div>
+
+    <div class="footer">
+      点击关闭按钮或所有目标恢复在线后自动关闭
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron')
+
+    // 更新告警内容
+    ipcRenderer.on('update-alarm', (event, data) => {
+      const { targets } = data
+      const contentEl = document.getElementById('content')
+      const countEl = document.getElementById('count')
+
+      // 更新计数
+      countEl.textContent = `${targets.length} 个目标离线`
+
+      // 清空并重新渲染列表
+      contentEl.innerHTML = ''
+      targets.forEach(target => {
+        const item = document.createElement('div')
+        item.className = 'target-item'
+        item.innerHTML = `
+          <div class="target-name">${target.name}</div>
+          <div class="target-address">${target.address}</div>
+        `
+        contentEl.appendChild(item)
+      })
+    })
+
+    // 关闭窗口
+    function closeWindow() {
+      ipcRenderer.send('close-alarm-window')
+    }
+  </script>
+</body>
+</html>

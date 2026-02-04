@@ -1,0 +1,45 @@
+.log-panel {
+  height: 250px;
+}
+
+.log-panel .ant-card-body {
+  padding: 8px;
+  height: calc(100% - 58px);
+}
+
+.log-container {
+  height: 100%;
+  overflow-y: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+}
+
+.log-item {
+  padding: 4px 8px;
+  border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  gap: 12px;
+}
+
+.log-time {
+  color: #8c8c8c;
+  flex-shrink: 0;
+}
+
+.log-message {
+  flex: 1;
+}
+
+.log-offline {
+  color: #cf1322;
+  font-weight: 500;
+}
+
+.log-online {
+  color: #389e0d;
+  font-weight: 500;
+}
+
+.log-system {
+  color: #8c8c8c;
+}

@@ -1,0 +1,15 @@
+.target-table-wrapper {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.offline-row {
+  background-color: #fff1f0 !important;
+}
+
+.offline-row:hover td {
+  background-color: #ffccc7 !important;
+}

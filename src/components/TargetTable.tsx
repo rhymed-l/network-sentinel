@@ -61,13 +61,11 @@ const TargetTable: React.FC<TargetTableProps> = ({
         const colorMap: Record<string, string> = {
           online: 'success',
           offline: 'error',
-          checking: 'processing',
           unknown: 'default',
         }
         const textMap: Record<string, string> = {
           online: '在线',
           offline: '离线',
-          checking: '检测中',
           unknown: '未知',
         }
         return <Tag color={colorMap[status]}>{textMap[status]}</Tag>

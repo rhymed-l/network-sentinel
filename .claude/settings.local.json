@@ -26,7 +26,17 @@
       "Bash(cmd //c start.bat)",
       "Bash(netstat:*)",
       "Bash(git init:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(copy \"C:\\\\Users\\\\me\\\\Documents\\\\e\\\\告警.wav\" \"c:\\\\Users\\\\me\\\\IdeaProjects\\\\network-sentinel\\\\resources\\\\alarm.wav\")",
+      "Bash(chmod:*)",
+      "Bash(npm run build:win:*)",
+      "Bash(export ELECTRON_BUILDER_ALLOW_UNRESOLVED_SYMLINKS=true)",
+      "Bash(taskkill:*)",
+      "Bash(npm run build:*)",
+      "Bash(npx electron-builder:*)",
+      "Bash(du:*)"
     ]
   }
 }

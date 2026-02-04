@@ -6,8 +6,8 @@ import { GlobalConfig } from '../src/types'
 export const DEFAULT_CONFIG: GlobalConfig = {
   detection: {
     threadCount: 3,
-    defaultInterval: 5,
-    defaultTimeout: 3,
+    defaultInterval: 5000,
+    defaultTimeout: 3000,
   },
   alarm: {
     soundEnabled: true,

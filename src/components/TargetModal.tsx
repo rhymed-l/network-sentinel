@@ -30,8 +30,8 @@ const TargetModal: React.FC<TargetModalProps> = ({
         form.setFieldsValue({
           checkType: 'ping',
           useGlobalConfig: true,
-          interval: config?.detection.defaultInterval || 5,
-          timeout: config?.detection.defaultTimeout || 3,
+          interval: config?.detection.defaultInterval || 5000,
+          timeout: config?.detection.defaultTimeout || 3000,
           enabled: true,
           status: 'unknown',
           currentLatency: null,
@@ -136,39 +136,39 @@ const TargetModal: React.FC<TargetModalProps> = ({
         {!useGlobalConfig && (
           <>
             <Form.Item
-              label="检测间隔（秒）"
+              label="检测间隔（毫秒）"
               name="interval"
               rules={[
                 { required: true, message: '请输入检测间隔' },
                 {
                   type: 'number',
-                  min: 1,
-                  max: 300,
-                  message: '检测间隔范围: 1-300秒',
+                  min: 100,
+                  max: 300000,
+                  message: '检测间隔范围: 100-300000毫秒',
                 },
               ]}
             >
               <InputNumber
-                placeholder={`全局默认: ${config?.detection.defaultInterval || 5}秒`}
+                placeholder={`全局默认: ${config?.detection.defaultInterval || 5000}ms`}
                 style={{ width: '100%' }}
               />
             </Form.Item>
 
             <Form.Item
-              label="超时时间（秒）"
+              label="超时时间（毫秒）"
               name="timeout"
               rules={[
                 { required: true, message: '请输入超时时间' },
                 {
                   type: 'number',
-                  min: 1,
-                  max: 30,
-                  message: '超时时间范围: 1-30秒',
+                  min: 100,
+                  max: 30000,
+                  message: '超时时间范围: 100-30000毫秒',
                 },
               ]}
             >
               <InputNumber
-                placeholder={`全局默认: ${config?.detection.defaultTimeout || 3}秒`}
+                placeholder={`全局默认: ${config?.detection.defaultTimeout || 3000}ms`}
                 style={{ width: '100%' }}
               />
             </Form.Item>

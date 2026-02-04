@@ -18,7 +18,6 @@
       color: white;
       overflow: hidden;
       user-select: none;
-      -webkit-app-region: drag;
       animation: shake 0.5s ease-in-out;
     }
 
@@ -34,8 +33,7 @@
     }
 
     .container {
-      padding: 20px;
-      height: 100vh;
+      padding: 12px;
       display: flex;
       flex-direction: column;
     }
@@ -44,15 +42,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 8px;
       animation: pulse 2s ease-in-out infinite;
+      flex-shrink: 0;
     }
 
     .title {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-size: 20px;
+      gap: 8px;
+      font-size: 18px;
       font-weight: bold;
     }
 
@@ -82,20 +81,26 @@
     }
 
     .content {
-      flex: 1;
       overflow-y: auto;
+      overflow-x: hidden;
       background: rgba(0, 0, 0, 0.2);
       border-radius: 8px;
-      padding: 16px;
+      padding: 10px;
+      /* 根据目标数量动态设置 */
+      -webkit-app-region: no-drag; /* 允许滚动 */
     }
 
     .target-item {
       background: rgba(255, 255, 255, 0.1);
       border-left: 4px solid white;
-      padding: 12px;
-      margin-bottom: 12px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
       border-radius: 4px;
       animation: slideIn 0.3s ease-out;
+    }
+
+    .target-item:last-child {
+      margin-bottom: 0;
     }
 
     @keyframes slideIn {
@@ -121,10 +126,12 @@
     }
 
     .footer {
-      margin-top: 16px;
+      margin-top: 8px;
       text-align: center;
-      font-size: 14px;
+      font-size: 12px;
       opacity: 0.8;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
     }
 
     .count-badge {
@@ -198,6 +205,42 @@
         `
         contentEl.appendChild(item)
       })
+
+      // 等待DOM渲染完成后测量实际高度和设置max-height
+      setTimeout(() => {
+        const containerEl = document.querySelector('.container')
+        const contentEl = document.querySelector('.content')
+
+        if (containerEl && contentEl) {
+          // 计算单个目标项的实际高度
+          const firstItem = contentEl.querySelector('.target-item')
+          const itemHeight = firstItem ? firstItem.offsetHeight + 8 : 50 // 加上margin-bottom (8px)
+
+          // 根据目标数量设置content的max-height
+          // 如果目标数 <= 2，完全显示；如果 >= 3，显示2.5个（让用户知道可以滚动）
+          let displayCount
+          if (targets.length <= 2) {
+            displayCount = targets.length
+          } else {
+            displayCount = 2.5 // 显示2.5个，第3个被切一半
+          }
+
+          const contentPadding = 20 // content的padding: 10px * 2
+          const maxContentHeight = displayCount * itemHeight + contentPadding
+          contentEl.style.maxHeight = `${maxContentHeight}px`
+
+          // 强制重新计算布局
+          contentEl.offsetHeight
+
+          // 测量容器的实际高度
+          const actualHeight = containerEl.scrollHeight
+
+          console.log(`调整窗口: 目标数=${targets.length}, 单项高度=${itemHeight}px, 显示数=${displayCount}, content最大高度=${maxContentHeight}px, 容器高度=${actualHeight}px`)
+
+          // 通知主进程调整窗口大小
+          ipcRenderer.send('resize-alarm-window', { height: actualHeight })
+        }
+      }, 50) // 延迟50ms等待DOM完全渲染
     })
 
     // 关闭窗口

@@ -31,30 +31,91 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // 告警音频对象引用（使用 ref 而不是 state，避免异步更新问题）
+  const alarmAudioRef = React.useRef<HTMLAudioElement | null>(null)
+
+  // 初始化告警音频
+  useEffect(() => {
+    // 使用项目内的音频文件
+    const audio = new Audio('/alarm.wav')
+    audio.loop = true // 循环播放
+    audio.volume = 0.8 // 设置音量
+    let audioReady = false
+
+    // 预加载音频
+    audio.load()
+
+    // 添加加载事件监听
+    audio.addEventListener('canplaythrough', () => {
+      console.log('✅ 告警音频加载成功')
+      audioReady = true
+    })
+
+    audio.addEventListener('error', (e) => {
+      console.error('❌ 告警音频加载失败:', e)
+      console.error('音频路径:', audio.src)
+    })
+
+    alarmAudioRef.current = audio
+
+    // 尝试在首次用户交互时启用音频（绕过自动播放限制）
+    const enableAudio = () => {
+      if (audio && !audioReady) {
+        audio.play().then(() => {
+          audio.pause()
+          audio.currentTime = 0
+          console.log('✅ 音频已通过用户交互激活')
+          audioReady = true
+        }).catch(() => {
+          // 静默失败
+        })
+      }
+    }
+
+    document.addEventListener('click', enableAudio, { once: true })
+
+    return () => {
+      audio.pause()
+      audio.src = ''
+      document.removeEventListener('click', enableAudio)
+      alarmAudioRef.current = null
+    }
+  }, [])
+
   // 播放告警声音
   const playAlarmSound = useCallback(() => {
-    try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
-      const oscillator = audioContext.createOscillator()
-      const gainNode = audioContext.createGain()
+    const alarmAudio = alarmAudioRef.current
+    if (alarmAudio) {
+      console.log('🔊 尝试播放告警声音...')
+      alarmAudio.currentTime = 0
+      const playPromise = alarmAudio.play()
 
-      oscillator.connect(gainNode)
-      gainNode.connect(audioContext.destination)
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            console.log('✅ 告警声音播放成功')
+          })
+          .catch(err => {
+            console.error('❌ 播放告警声音失败:', err)
+            console.error('错误详情:', err.name, err.message)
 
-      // 设置告警声音参数（800Hz 的蜂鸣声）
-      oscillator.frequency.value = 800
-      oscillator.type = 'sine'
+            // 如果是因为用户交互限制，尝试在下一次用户交互时播放
+            if (err.name === 'NotAllowedError') {
+              console.warn('⚠️ 浏览器阻止了自动播放，需要用户交互后才能播放')
+            }
+          })
+      }
+    } else {
+      console.error('❌ 告警音频对象未初始化')
+    }
+  }, [])
 
-      // 音量淡入淡出
-      gainNode.gain.setValueAtTime(0, audioContext.currentTime)
-      gainNode.gain.linearRampToValueAtTime(0.3, audioContext.currentTime + 0.1)
-      gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.5)
-
-      // 播放 0.5 秒
-      oscillator.start(audioContext.currentTime)
-      oscillator.stop(audioContext.currentTime + 0.5)
-    } catch (err) {
-      console.error('播放告警声音失败:', err)
+  // 停止告警声音
+  const stopAlarmSound = useCallback(() => {
+    const alarmAudio = alarmAudioRef.current
+    if (alarmAudio) {
+      alarmAudio.pause()
+      alarmAudio.currentTime = 0
     }
   }, [])
 
@@ -81,6 +142,8 @@ function App() {
         window.electronAPI.onNewLog(handleNewLog)
         window.electronAPI.onStatisticsUpdated(handleStatisticsUpdated)
         window.electronAPI.onPlayAlarmSound(playAlarmSound)
+        window.electronAPI.onStopAlarmSound(stopAlarmSound)
+        window.electronAPI.onCheckingStatusChanged(handleCheckingStatusChanged)
 
         setLoading(false)
       } catch (err) {
@@ -166,6 +229,11 @@ function App() {
   // 处理统计信息更新
   const handleStatisticsUpdated = useCallback((stats: Statistics) => {
     setStatistics(stats)
+  }, [])
+
+  // 处理检测状态变化
+  const handleCheckingStatusChanged = useCallback((isRunning: boolean) => {
+    setIsRunning(isRunning)
   }, [])
 
   // 添加目标

@@ -66,39 +66,39 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
           </Form.Item>
 
           <Form.Item
-            label="默认检测间隔（秒）"
+            label="默认检测间隔（毫秒）"
             name={['detection', 'defaultInterval']}
             rules={[
               { required: true, message: '请输入检测间隔' },
               {
                 type: 'number',
-                min: 1,
-                max: 300,
-                message: '间隔范围: 1-300秒',
+                min: 100,
+                max: 300000,
+                message: '间隔范围: 100-300000毫秒',
               },
             ]}
           >
             <InputNumber
-              placeholder="默认: 5"
+              placeholder="默认: 5000"
               style={{ width: '100%' }}
             />
           </Form.Item>
 
           <Form.Item
-            label="默认超时时间（秒）"
+            label="默认超时时间（毫秒）"
             name={['detection', 'defaultTimeout']}
             rules={[
               { required: true, message: '请输入超时时间' },
               {
                 type: 'number',
-                min: 1,
-                max: 30,
-                message: '超时范围: 1-30秒',
+                min: 100,
+                max: 30000,
+                message: '超时范围: 100-30000毫秒',
               },
             ]}
           >
             <InputNumber
-              placeholder="默认: 3"
+              placeholder="默认: 3000"
               style={{ width: '100%' }}
             />
           </Form.Item>

@@ -8,10 +8,10 @@ export interface MonitorTarget {
   checkType: 'ping' | 'port' // 检测类型
   port?: number // 端口号（仅端口检测时有值）
   useGlobalConfig: boolean // 是否使用全局配置
-  interval: number // 检测间隔（秒）
-  timeout: number // 超时时间（秒）
+  interval: number // 检测间隔（毫秒）
+  timeout: number // 超时时间（毫秒）
   enabled: boolean // 是否启用
-  status: 'online' | 'offline' | 'checking' | 'unknown' // 当前状态
+  status: 'online' | 'offline' | 'unknown' // 当前状态
   currentLatency: number | null // 当前延迟（ms）
   avgLatency: number // 平均延迟（ms）
   offlineCount: number // 掉线次数
@@ -39,8 +39,8 @@ export interface HistoryLog {
 export interface GlobalConfig {
   detection: {
     threadCount: number // 检测线程数
-    defaultInterval: number // 默认检测间隔
-    defaultTimeout: number // 默认超时时间
+    defaultInterval: number // 默认检测间隔（毫秒）
+    defaultTimeout: number // 默认超时时间（毫秒）
   }
   alarm: {
     soundEnabled: boolean // 启用声音告警
@@ -132,4 +132,5 @@ export const IpcChannel = {
   TARGET_STATUS_CHANGED: 'target-status-changed',
   NEW_LOG: 'new-log',
   STATISTICS_UPDATED: 'statistics-updated',
+  CHECKING_STATUS_CHANGED: 'checking-status-changed',
 } as const

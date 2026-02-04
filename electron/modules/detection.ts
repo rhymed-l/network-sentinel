@@ -70,7 +70,7 @@ export class DetectionEngine extends EventEmitter {
       eventType: 'start',
       latency: null,
       timestamp: new Date().toISOString(),
-      message: `检测服务启动 (目标数: ${this.targets.size}, 并发数: ${this.getEffectiveThreadCount()}, 默认间隔: ${config.detection.defaultInterval}秒, 默认超时: ${config.detection.defaultTimeout}秒)`,
+      message: `检测服务启动 (目标数: ${this.targets.size}, 并发数: ${this.getEffectiveThreadCount()}, 默认间隔: ${config.detection.defaultInterval}ms, 默认超时: ${config.detection.defaultTimeout}ms)`,
     })
 
     this.emit('statistics-updated', this.getStatistics())
@@ -99,6 +99,16 @@ export class DetectionEngine extends EventEmitter {
     // 清除所有检测锁
     this.checking.clear()
     this.activeCheckCount = 0
+
+    // 重置所有目标状态为 unknown，以便重新启动时可以正确触发告警
+    this.targets.forEach((target) => {
+      target.status = 'unknown'
+      target.currentLatency = null
+      target.lastCheckTime = null
+      this.database.updateTarget(target)
+      // 通知前端状态已更改
+      this.emit('status-changed', target)
+    })
 
     // 添加停止日志
     this.addLog({
@@ -166,7 +176,7 @@ export class DetectionEngine extends EventEmitter {
     const interval = this.getEffectiveInterval(target)
     const timer = setTimeout(() => {
       this.scheduleCheck(target)
-    }, interval * 1000)
+    }, interval)
 
     this.timers.set(target.id, timer)
   }
@@ -234,10 +244,6 @@ export class DetectionEngine extends EventEmitter {
       // 保存之前的状态
       const previousStatus = target.status
 
-      // 更新状态为检测中
-      target.status = 'checking'
-      this.targets.set(target.id, target)
-
       let result: CheckResult
 
       // 获取有效的超时时间（考虑全局配置）
@@ -259,6 +265,11 @@ export class DetectionEngine extends EventEmitter {
         } else {
           result = await this.portCheck(target.address, target.port!, timeout)
         }
+      }
+
+      // 如果检测引擎已经停止，直接返回，不处理结果
+      if (!this.running) {
+        return
       }
 
       // 更新目标状态
@@ -339,8 +350,8 @@ export class DetectionEngine extends EventEmitter {
 
       // Windows 使用 -n 1 表示发送1个包，-w 表示超时时间（毫秒）
       const command = process.platform === 'win32'
-        ? `ping -n 1 -w ${timeout * 1000} ${host}`
-        : `ping -c 1 -W ${timeout} ${host}`
+        ? `ping -n 1 -w ${timeout} ${host}`
+        : `ping -c 1 -W ${Math.ceil(timeout / 1000)} ${host}`
 
       const { stdout } = await execAsync(command)
       const latency = Date.now() - startTime
@@ -384,7 +395,7 @@ export class DetectionEngine extends EventEmitter {
         resolve({ success: false, latency: null, error: 'Timeout' })
       }
 
-      socket.setTimeout(timeout * 1000)
+      socket.setTimeout(timeout)
       socket.once('connect', onConnect)
       socket.once('error', onError)
       socket.once('timeout', onTimeout)

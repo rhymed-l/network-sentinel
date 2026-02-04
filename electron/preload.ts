@@ -43,6 +43,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onPlayAlarmSound: (callback: () => void) => {
     ipcRenderer.on('play-alarm-sound', () => callback())
   },
+  onStopAlarmSound: (callback: () => void) => {
+    ipcRenderer.on('stop-alarm-sound', () => callback())
+  },
+  onCheckingStatusChanged: (callback: (isRunning: boolean) => void) => {
+    ipcRenderer.on(IpcChannel.CHECKING_STATUS_CHANGED, (_event, isRunning) => callback(isRunning))
+  },
 
   // 移除监听
   removeListener: (channel: string, callback: any) => {
@@ -72,6 +78,8 @@ declare global {
       onNewLog: (callback: (log: any) => void) => void
       onStatisticsUpdated: (callback: (stats: any) => void) => void
       onPlayAlarmSound: (callback: () => void) => void
+      onStopAlarmSound: (callback: () => void) => void
+      onCheckingStatusChanged: (callback: (isRunning: boolean) => void) => void
       removeListener: (channel: string, callback: any) => void
     }
   }

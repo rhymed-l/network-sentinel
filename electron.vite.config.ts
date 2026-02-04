@@ -16,10 +16,13 @@ export default defineConfig({
           index: resolve(__dirname, 'electron/main.ts')
         },
         output: {
-          format: 'cjs'
+          format: 'cjs',
+          assetFileNames: '[name].[ext]'
         }
-      }
-    }
+      },
+      copyPublicDir: false
+    },
+    publicDir: false
   },
   preload: {
     plugins: [externalizeDepsPlugin()],
@@ -50,6 +53,7 @@ export default defineConfig({
       alias: {
         '@': resolve(__dirname, './src')
       }
-    }
+    },
+    publicDir: resolve(__dirname, 'public')
   }
 })

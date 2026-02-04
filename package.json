@@ -5,7 +5,11 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "chcp 65001 && electron-vite dev",
-    "build": "electron-vite build && electron-builder",
+    "build": "electron-vite build",
+    "build:win": "npm run build && electron-builder --win --x64",
+    "build:mac": "npm run build && electron-builder --mac --x64 --arm64",
+    "build:linux": "npm run build && electron-builder --linux --x64",
+    "build:all": "npm run build && electron-builder --win --mac --linux --x64 --arm64",
     "preview": "electron-vite preview"
   },
   "keywords": [
@@ -41,28 +45,95 @@
   "build": {
     "appId": "com.network-sentinel.app",
     "productName": "Network Sentinel",
+    "electronDownload": {
+      "mirror": "https://npmmirror.com/mirrors/electron/"
+    },
+    "asar": true,
+    "compression": "maximum",
     "directories": {
       "output": "release"
     },
     "files": [
-      "out/**/*"
+      "out/**/*",
+      "electron/alarm.html",
+      "!out/**/*.map",
+      "!out/**/node_modules/.bin",
+      "!out/**/node_modules/**/{README,readme}.md",
+      "!out/**/node_modules/**/{CHANGELOG,changelog}.md",
+      "!out/**/node_modules/**/{LICENSE,license}",
+      "!out/**/node_modules/**/*.d.ts"
     ],
     "asarUnpack": [
       "out/main/node_modules/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "electron/alarm.html",
+        "to": "electron/alarm.html"
+      }
+    ],
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "extraFiles": [
+        {
+          "from": "node_modules/electron/dist/locales",
+          "to": "locales",
+          "filter": ["en-US.pak", "zh-CN.pak"]
+        }
       ]
     },
     "mac": {
       "target": [
-        "dmg"
-      ]
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.icns",
+      "category": "public.app-category.utilities"
     },
     "linux": {
       "target": [
-        "AppImage"
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png",
+      "category": "Utility"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Network Sentinel"
+    },
+    "dmg": {
+      "title": "Network Sentinel ${version}",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
       ]
     }
   }

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification } from 'electron'
+import { app, BrowserWindow, ipcMain, Notification, screen } from 'electron'
 import path from 'path'
 import { IpcChannel, MonitorTarget, GlobalConfig } from '../src/types'
 import { Database } from './modules/database'
@@ -19,8 +19,8 @@ let mainWindow: BrowserWindow | null = null
 let database: Database | null = null
 let detectionEngine: DetectionEngine | null = null
 let configManager: ConfigManager | null = null
-let currentNotification: Notification | null = null // 当前告警通知（用于替换）
-let offlineTargets: Set<string> = new Set() // 离线目标集合
+let alarmWindow: BrowserWindow | null = null // 自定义告警窗口
+let offlineTargets: Map<string, MonitorTarget> = new Map() // 离线目标集合（存储完整信息）
 
 /**
  * 创建主窗口
@@ -33,8 +33,11 @@ function createWindow() {
       preload: path.join(__dirname, '../preload/index.js'),
       nodeIntegration: false,
       contextIsolation: true,
+      // 允许自动播放音频
+      autoplayPolicy: 'no-user-gesture-required',
     },
     title: 'Network Sentinel - 网络哨兵',
+    autoHideMenuBar: true, // 隐藏菜单栏
   })
 
   // 开发环境加载本地服务器，生产环境加载打包文件
@@ -42,7 +45,7 @@ function createWindow() {
     mainWindow.loadURL('http://localhost:5173')
     mainWindow.webContents.openDevTools()
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'))
+    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
 
   mainWindow.on('closed', () => {
@@ -109,6 +112,72 @@ function playAlarmSound() {
 }
 
 /**
+ * 停止告警声音
+ */
+function stopAlarmSound() {
+  if (!mainWindow) return
+
+  // 向渲染进程发送停止声音的消息
+  mainWindow.webContents.send('stop-alarm-sound')
+}
+
+/**
+ * 创建告警窗口
+ */
+function createAlarmWindow() {
+  if (alarmWindow) return
+
+  // 初始高度（显示1个目标的高度，先给一个合理的估计值）
+  const initialHeight = 180
+
+  alarmWindow = new BrowserWindow({
+    width: 400,
+    height: initialHeight,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    webPreferences: {
+      nodeIntegration: true,
+      contextIsolation: false,
+    },
+  })
+
+  // 开发环境和生产环境使用不同的路径
+  const alarmHtmlPath = process.env.NODE_ENV === 'development' || !app.isPackaged
+    ? path.join(__dirname, '../../electron/alarm.html')
+    : path.join(__dirname, '../electron/alarm.html')
+
+  alarmWindow.loadFile(alarmHtmlPath)
+
+  // 窗口关闭时清空引用
+  alarmWindow.on('closed', () => {
+    alarmWindow = null
+  })
+
+  // 设置窗口位置（右下角，距离边缘20px）
+  const primaryDisplay = screen.getPrimaryDisplay()
+  const { width: screenWidth, height: workAreaHeight } = primaryDisplay.workAreaSize
+  const { x: workAreaX, y: workAreaY } = primaryDisplay.workArea
+
+  const x = workAreaX + screenWidth - 400 - 20 // 窗口宽度400 + 右边距20
+  const y = workAreaY + workAreaHeight - initialHeight - 20 // 底边距20
+
+  alarmWindow.setPosition(x, y)
+}
+
+/**
+ * 更新告警窗口内容
+ */
+function updateAlarmWindow() {
+  if (!alarmWindow) return
+
+  const targets = Array.from(offlineTargets.values())
+  alarmWindow.webContents.send('update-alarm', { targets })
+}
+
+/**
  * 发送告警（离线通知）
  */
 function sendAlarm(target: MonitorTarget) {
@@ -117,38 +186,24 @@ function sendAlarm(target: MonitorTarget) {
   const config = configManager.getConfig()
 
   // 添加到离线目标集合
-  offlineTargets.add(target.id)
+  offlineTargets.set(target.id, target)
 
   // 声音告警
   if (config.alarm.soundEnabled) {
     playAlarmSound()
   }
 
-  // 弹窗通知
+  // 显示告警窗口
   if (config.alarm.notificationEnabled) {
-    // 关闭之前的通知
-    if (currentNotification) {
-      currentNotification.close()
-    }
-
-    // 构建通知内容
-    const offlineCount = offlineTargets.size
-    let body: string
-    if (offlineCount === 1) {
-      body = `[${target.name}] ${target.address} 已掉线`
+    if (!alarmWindow) {
+      createAlarmWindow()
+      // 等待窗口加载完成后更新内容
+      alarmWindow!.webContents.once('did-finish-load', () => {
+        updateAlarmWindow()
+      })
     } else {
-      body = `[${target.name}] ${target.address} 已掉线\n（共 ${offlineCount} 个目标离线）`
+      updateAlarmWindow()
     }
-
-    // 创建新的常驻通知（timeoutType: 'never' 表示不自动关闭）
-    currentNotification = new Notification({
-      title: '⚠️ Network Sentinel 告警',
-      body: body,
-      urgency: 'critical',
-      timeoutType: 'never', // 常驻通知，需要用户手动关闭
-    })
-
-    currentNotification.show()
   }
 }
 
@@ -163,25 +218,28 @@ function sendRecoveryNotification(target: MonitorTarget) {
   // 从离线目标集合中移除
   offlineTargets.delete(target.id)
 
+  // 如果没有离线目标了，关闭告警窗口并停止告警声音
+  if (offlineTargets.size === 0) {
+    if (alarmWindow) {
+      alarmWindow.close()
+      alarmWindow = null
+    }
+    // 停止告警声音
+    stopAlarmSound()
+  } else if (alarmWindow) {
+    // 更新告警窗口内容
+    updateAlarmWindow()
+  }
+
   // 如果启用了恢复通知
   if (config.alarm.notificationEnabled && config.alarm.recoveryNotification) {
-    // 关闭之前的告警通知
-    if (currentNotification && offlineTargets.size === 0) {
-      currentNotification.close()
-      currentNotification = null
-    }
-
-    // 发送恢复通知（自动关闭）
+    // 发送恢复通知（使用系统通知）
     const recoveryNotification = new Notification({
       title: '✅ Network Sentinel 恢复',
       body: `[${target.name}] ${target.address} 已恢复在线`,
       urgency: 'normal',
     })
     recoveryNotification.show()
-  } else if (offlineTargets.size === 0 && currentNotification) {
-    // 如果没有离线目标了，关闭告警通知
-    currentNotification.close()
-    currentNotification = null
   }
 }
 
@@ -189,6 +247,39 @@ function sendRecoveryNotification(target: MonitorTarget) {
  * 设置 IPC 处理器
  */
 function setupIpcHandlers() {
+  // 告警窗口关闭
+  ipcMain.on('close-alarm-window', () => {
+    if (alarmWindow) {
+      alarmWindow.close()
+      alarmWindow = null
+      // 停止告警声音
+      stopAlarmSound()
+      // 清空离线目标集合
+      offlineTargets.clear()
+    }
+  })
+
+  // 调整告警窗口大小
+  ipcMain.on('resize-alarm-window', (_event, { height }) => {
+    if (alarmWindow) {
+      const currentSize = alarmWindow.getSize()
+
+      // 调整窗口大小
+      alarmWindow.setSize(currentSize[0], height)
+
+      // 调整窗口位置（保持右下角对齐，距离底部20px）
+      const primaryDisplay = screen.getPrimaryDisplay()
+      const { width: screenWidth, height: workAreaHeight } = primaryDisplay.workAreaSize
+      const { x: workAreaX, y: workAreaY } = primaryDisplay.workArea
+
+      // 计算右下角位置：工作区右边 - 窗口宽度 - 20px边距
+      const x = workAreaX + screenWidth - currentSize[0] - 20
+      const y = workAreaY + workAreaHeight - height - 20
+
+      alarmWindow.setPosition(x, y)
+    }
+  })
+
   // 配置相关
   ipcMain.handle(IpcChannel.GET_CONFIG, async () => {
     return configManager?.getConfig()
@@ -256,11 +347,28 @@ function setupIpcHandlers() {
     const targets = await database?.getTargets()
     if (targets) {
       await detectionEngine?.start(targets.filter((t) => t.enabled))
+      // 通知前端检测状态已变化
+      if (mainWindow) {
+        mainWindow.webContents.send(IpcChannel.CHECKING_STATUS_CHANGED, true)
+      }
     }
   })
 
   ipcMain.handle(IpcChannel.STOP_CHECKING, async () => {
     await detectionEngine?.stop()
+
+    // 停止检测时，关闭告警窗口和声音
+    if (alarmWindow) {
+      alarmWindow.close()
+      alarmWindow = null
+    }
+    stopAlarmSound()
+    offlineTargets.clear()
+
+    // 通知前端检测状态已变化
+    if (mainWindow) {
+      mainWindow.webContents.send(IpcChannel.CHECKING_STATUS_CHANGED, false)
+    }
   })
 
   ipcMain.handle(IpcChannel.IS_CHECKING, async () => {
@@ -316,6 +424,10 @@ app.whenReady().then(async () => {
         if (enabledTargets.length > 0) {
           await detectionEngine!.start(enabledTargets)
           console.log('✅ [系统] 启动时自动开始检测')
+          // 通知前端检测状态已变化
+          if (mainWindow) {
+            mainWindow.webContents.send(IpcChannel.CHECKING_STATUS_CHANGED, true)
+          }
         }
       }, 1000)
     }
